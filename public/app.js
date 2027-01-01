@@ -77,10 +77,13 @@ function chain(entries,id){
 async function render(){
   const v=++version;
   const entries=example?sample:rows, raw=$('q').value.trim(), day=$('day').value;
-  const question=Recall.resolveQuestion(raw,previous,day,$('departure').value);
+  // Clearing the search input on a phone is often the first step of a
+  // follow-up. Only a new subject or the explicit reset drops the selection.
+  const subject=previous||entries.find(r=>r.id===selected)?.text||'';
+  const question=Recall.resolveQuestion(raw,subject,day,$('departure').value);
   const q=question.text||'';
-  const follow=question.before&&selected&&q===previous;
-  if(!question.before&&q!==previous){selected='';previous=q}
+  const follow=question.before&&selected&&q===subject;
+  if(q&&q!==subject){selected='';previous=q}
   $('add').disabled=example||!db;
   $('local').textContent=example?'Demostración · Datos ficticios':'Cuaderno local';
   $('demo').textContent=example?'Volver a mis recuerdos':'Probar con ejemplos';

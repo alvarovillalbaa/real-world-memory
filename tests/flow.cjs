@@ -72,13 +72,20 @@ test('demo follows the selected adapter back to its own earlier evidence',async(
   fill('#q','¿Dónde dejé el adaptador?');click('#lookup button');
   assert.match($('.card').textContent,/mochila/);
   click('.card');click('#close');
+  fill('#q',''); // mobile clear button, then a new question
   fill('#q','¿Dónde estaba antes del viaje?');click('#lookup button');
   assert.equal(w.document.querySelectorAll('.card').length,1);
   assert.match($('.card').textContent,/robot/);
   click('.card');
   assert.match($('#detail').textContent,/Historial de la ficha/);
   assert.match($('#detail').textContent,/última versión/);
-  click('#close');click('#demo');
+  click('#close');click('#clear');
+  fill('#q','¿Dónde estaba antes del viaje?');click('#lookup button');
+  assert.match($('#scope').textContent,/Indica el objeto/);
+  click('#clear');click('.card');click('#close');
+  fill('#q','¿Dónde estaba antes del viaje?');click('#lookup button');
+  assert.match($('.card').textContent,/robot/);
+  click('#demo');
   fill('#q','¿Dónde estaba antes del viaje?');click('#lookup button');
   assert.match($('#scope').textContent,/fecha de salida/);
   assert.equal($('.card'),null);close();
