@@ -140,3 +140,33 @@ test('one capture ID cannot be saved twice from the same source',async()=>{
   assert.deepEqual((await db.view()).rows,[rec]);
   db.close();
 });
+test('two interruptions across restarts preserve evidence, reset indexes after restore and change encoder safely',async()=>{
+  const factory=new IDBFactory(), fresh=new IDBFactory();
+  let db=await Book.open(factory);
+  const originals=[{...base,...media},updated,{...base,id:'c',text:'Funda corregida',replaces:'b'}];
+  for(const r of originals)await db.commit(draft,0,r);
+  const original=Book.backup((await db.view()).rows);
+  const calls=[];
+  for(const stop of [1,2,3]){
+    let count=0;
+    await Book.reindex((await db.view()).rows,async text=>{if(text!=='índice local')calls.push(text);return vector},
+      db.updateIndex,()=>count<stop,n=>{count=n});
+    db.close();db=await Book.open(factory);
+    const {rows}=await db.view();
+    assert.equal(rows.filter(r=>r.vector).length,stop);
+    assert.deepEqual(Book.backup(rows),original);
+  }
+  assert.deepEqual(calls,originals.map(r=>r.text));
+  const recipient=await Book.open(fresh);
+  await recipient.restore(original,Book.plan(original,[]));
+  assert.deepEqual((await recipient.view()).rows,originals);
+  const replacement=embedding({provider:'alternate',model:vector.model,vector:[1,1,1],dimensions:3});
+  await Book.reindex((await db.view()).rows,async()=>replacement,db.updateIndex,()=>true,()=>{});
+  assert.deepEqual((await db.view()).rows,originals.map(r=>({...r,...replacement})));
+  await db.remove('b');
+  assert.equal((await db.view()).rows.find(r=>r.id==='c').replaces,'a');
+  await db.clear();
+  assert.deepEqual((await db.view()).rows,[]);
+  assert.deepEqual((await recipient.view()).rows,originals);
+  db.close();recipient.close();
+});

@@ -156,3 +156,21 @@ test('late microphone grants stop immediately, wrong capture cannot edit or unlo
   assert.match($('.card').textContent,/Solo esta observación/);
   close();
 });
+
+test('do not encode queries until reindexing has created compatible entries',async()=>{
+  const factory=new IDBFactory(), first=await open(factory);
+  first.click('#add');first.fill('#memo','Observación de cámara');
+  first.click('#save');await wait(()=>first.$('.card'));first.close();
+  const next=await open(factory,true);
+  next.fill('#q','cámara');next.click('#lookup button');
+  await wait(()=>next.$('.card'));
+  assert.equal(next.events.length,0);
+  next.click('#info');next.button('Reindexar recuerdos');next.button('Iniciar o reanudar');
+  await wait(()=>next.$('#detail').textContent.includes('Completado'));
+  await wait(()=>next.events.length>=3); // probe, entry and active search
+  const n=next.events.length;
+  next.click('#close');next.fill('#q','objeto');next.click('#lookup button');
+  await wait(()=>next.$('.card')?.textContent.includes('Frase similar'));
+  assert.equal(next.events.length,n+1);
+  next.close();
+});

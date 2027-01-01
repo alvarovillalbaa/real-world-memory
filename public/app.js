@@ -92,10 +92,15 @@ async function render(){
   if(question.error){$('count').textContent='Falta contexto';$('scope').textContent=question.error;return}
   $('count').textContent='Buscando…';
   let opts={history:$('history').checked,asOf:question.asOf};
-  if((bridge.available||modelName)&&q&&!example&&!follow)Object.assign(opts,await embed(q));
+  // Imported and legacy entries may have no compatible model. In that case
+  // encoding the question adds latency without a single comparable vector.
+  const comparable=entries.some(r=>r.indexVersion===1&&r.vector?.length===r.dimensions&&
+    (bridge.available||(r.provider==='ollama'&&r.model===modelName)));
+  const askModel=(bridge.available||modelName)&&q&&!example&&!follow&&comparable;
+  if(askModel)Object.assign(opts,await embed(q));
   if(v!==version)return;
-  if(modelName&&q&&!opts.model&&!example&&!follow)info('El motor local no respondió. Sigue disponible la búsqueda por conceptos.');
-  $('engine').textContent=opts.model?'Similitud de frases + conceptos · '+opts.model:modelName?'Motor local activo · '+modelName:'Conceptos locales · ES / EN';
+  if(askModel&&!opts.model)info('El motor local no respondió. Sigue disponible la búsqueda por conceptos.');
+  $('engine').textContent=opts.model?'Similitud de frases + conceptos · '+opts.model:modelName?'Motor local activo · '+modelName:'Conceptos locales · ES / EN / PT';
   const hits=Recall.search(follow?chain(entries,selected):entries,follow?'':q,opts);
   if(follow)hits.forEach(h=>h.why=['Historial de la ficha seleccionada']);
   const scope=[];

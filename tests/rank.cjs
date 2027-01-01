@@ -68,3 +68,22 @@ test('do not use generic vectors to fill gaps in a specific query',()=>{
   assert.equal(search([{...entries[0],...options}],'pasaporte verde',options).length,0);
   assert.equal(search([{...entries[0],...options}],'¿Qué?',options).length,0);
 });
+test('a size, a colour or a serial is mandatory even with identical vectors',()=>{
+  const profile=embedding({provider:'demo',model:'test:v2',dimensions:2,vector:[1,0]});
+  const data=[{...entries[0],...profile,text:'Cable USB rojo corto',tags:'B-18'}];
+  for(const name of ['cable USB negro','cable USB largo','cable USB B-19','A-18','cable USB de 40 mm']){
+    assert.deepEqual(search(data,name,profile),[],name);
+  }
+  assert.equal(search(data,'USB B-18',profile)[0].entry.id,'a');
+});
+test('mixed-language terms, exceptions and follow-ups keep the dated evidence',()=>{
+  const data=[{...entries[0],text:'Llaves negras del automóvil'},{...entries[2],text:'Llaves blancas del coche'}];
+  for(const q of ['Where are my black car keys?', 'chaves do carro sem branco','keys except white']){
+    assert.deepEqual(search(data,q).map(x=>x.entry.id),['a']);
+  }
+  for(const text of ['Where was it before the trip?','Onde estava antes da viagem?']){
+    const scope=resolveQuestion(text,'llaves','','2026-03-05');
+    assert.equal(scope.text,'llaves');
+    assert.equal(search(data,scope.text,scope)[0].entry.id,'a');
+  }
+});

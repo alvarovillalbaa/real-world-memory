@@ -1,39 +1,56 @@
 /* Sparse concept search is always local. Native sentence embeddings are optional. */
 (function(root){
-  const words = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").match(/[a-z0-9]+/g) || [];
+  const words = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/\b(?:boarding pass|tarjeta de embarque|cartao de embarque)\b/g,'boardingpass')
+    .match(/[a-z]+-\d+[a-z0-9]*|[a-z0-9]+/g) || [];
   const ignore = new Set(words(`
     el la lo les al los las a y o de del con mi un una mis son hay estaba se donde cual que
     recuerdo guardado guarda creo sobre para como sitio esta estan estuvieron deje dejar he habia tengo puse vimos
     cosas fue en encontras encontre compramos hace exactamente por era algo encuentro guardaste guarde iba lugar
+    the my our a an where did do does i it what was were which in is are of to for have put left leave keep kept
+    da das dos do meu minha onde ficou estava fica guardei deixei uma um o os as em ao para com naquela
+    busco se llamaba equipo llevé utilizo use aquel cuando aun siguen
     unos aquel aquella llama cuando visto ultimo vez ese eso esa hasta quiero han busca buscar ingles es podeis
     entre ahora antes tenia hacer pasa esto dice dia dias llegue mas tus aqui ahi quien sea quedo quedaron meti
   `));
-  // Symmetric concepts, not free-text generation. Terms map to multiple concepts only
-  // when ambiguous. Rare words keep separate lexical weight (e.g. serial numbers).
+  // These qualifiers can distinguish two otherwise identical objects. Require
+  // them even when the remaining words or a sentence vector match strongly.
+  const qualifiers=[
+    "blanco blanca blancos blancas white branco branca", "negro negra negros negras black preto preta",
+    "colorado rojo roja rojos rojas red vermelho vermelha", "azul azules blue",
+    "amarillo amarilla yellow amarelo amarela", "verde verdes green", "naranja orange laranja",
+    "gris grey gray cinza", "morado morada purple roxo roxa", "marron brown castanho castanha",
+    "corto corta short curta curto", "largo larga long comprido comprida",
+    "pequeno pequena diminuto small", "mediano mediana medium medio media", "grande large big",
+  ];
+  // Symmetric concepts with separate exact-word evidence.
   const concepts = [
-    "gafas lentes anteojos", "billete billetes pasaje pasajes tiquet boleto boletos",
-    "blanco blanca blancos blancas", "pequeno pequena diminuto",
+    ...qualifiers,
+    "gafas lentes anteojos glasses oculos", "billete billetes pasaje pasajes tiquet boleto boletos ticket bilhete passagem pase",
+    "noche nocturno nocturna night noite", "tripode tripe tripod", "gorro sombrero gorra hat cap chapeu",
+    "enchufe toma socket plug tomada", "funda estuche pouch case estojo",
     "pasaporte dni identificacion identificativa identificativo documento documentacion identidad visado passport",
-    "vehiculo coche automovil carro auto car turismo", "aparcamiento aparque aparcar parking estacione estacionamiento garaje parking",
-    "movil telefono iphone smartphone celular android phone", "ordenador portatil macbook laptop computadora computer",
-    "alimentador cargador adaptador transformador carga charger", "pila pilas bateria baterias energia powerbank battery",
+    "vehiculo coche automovil carro auto car turismo", "aparcamiento aparque aparcar parking estacione estacionamiento garaje park parque estacionamento",
+    "movil telefono iphone smartphone celular android phone telefone", "ordenador portatil macbook laptop computadora computer computador",
+    "alimentador cargador adaptador transformador carga charger carregador adapter adaptor", "pila pilas bateria baterias energia powerbank battery",
     "tarjeta memoria sd microsd almacenamiento memory", "reloj pulsera smartwatch watch", "cascos auriculares airpods audifonos headphones",
-    "equipaje mochila bolsa maleta maletas backpack luggage", "llave llaves key keys", "cartera billetera monedero wallet",
-    "bar restaurante cenar comer comida cena almorzar tapeo cenamos comedor restaurant", "cafe cafeterias cafeteria desayunar desayuno brunch coffee",
+    "equipaje mochila bolsa maleta maletas backpack luggage", "llave llaves key keys chave chaves", "cartera billetera monedero wallet carteira",
+    "bar restaurante cenar comer comida cena almorzar tapeo cenamos comedor restaurant", "cafe cafeterias cafeteria desayunar desayuno desayune desayunamos brunch coffee",
     "alojamiento hospedaje hospedarse dormir hotel apartamento hostal pension albergue alojamiento dormir hostel",
-    "avion vuelo aviones aeronave aeropuerto volar plane flight", "ferrocarril tren trenes estacion ferroviaria railway train",
-    "mar playa costa litoral orilla oceano beach ocean", "fotografia fotografias camara fotos fotografiar foto camera",
+    "avion vuelo aviones aeronave aeropuerto volar plane flight", "ferrocarril tren trenes estacion ferroviaria railway train trem comboio",
+    "mar playa costa litoral orilla oceano beach ocean", "fotografia fotografias camara fotos fotografiar fotografico fotografica foto camera",
     "libro lectura novela leer libreria book", "escritorio mesa despacho escritorio pupitre desk", "estanteria repisa balda estante librero",
-    "cajon cajonera gaveta drawer", "colorado rojo roja rojos rojas red", "azul azules blue", "negro negra negros negras black",
+    "cajon cajonera gaveta drawer",
     "robot biped bipedo automata robotica", "placa pcb circuito electronica", "arandela arandelas washer",
     "bici bicicleta ciclismo bike", "senderismo caminar ruta excursion paseo hiking", "entrenamiento gimnasio pesas entrenar gym",
     "reparar arreglar repare arreglo arregle solucion solucione reparar reparacion", "perdido olvide olvido falta desaparecio perdi extravie",
     "abuelita abuela yaya grandmother", "regalo obsequio regalar regalo present", "atuendo ropa camisa camiseta prenda vestir",
     "tornillo tornillos tornilleria screw", "asiento silla butaca sillon", "piano teclado pianoforte", "acorde acordes armonia armonico",
-    "autobus bus autocar", "cable cables cordon", "cerradura candado cerrojo", "idioma idiomas lengua lenguaje language"
+    "autobus bus autocar onibus autocarro", "cable cables cordon fio cabo cord wire", "cerradura candado cerrojo", "idioma idiomas lengua lenguaje language"
   ].map(c=>new Set(words(c)));
   const groups = new Map();
   concepts.forEach((v,i)=>v.forEach(w=>groups.set(w,i)));
+  const required=word=>/\d/.test(word)||groups.get(word)<qualifiers.length;
   function tokens(text) {
     return words(text).filter(w=>!ignore.has(w)&&(w.length>1||/\d/.test(w)));
   }
@@ -50,7 +67,7 @@
     const positive=new Set(), excluded=new Set();
     let negate=false;
     for(const token of tokens(text)){
-      if(['sin','no','excepto','menos'].includes(token)){negate=true;continue}
+      if(['sin','no','excepto','menos','not','without','except','sem','nao'].includes(token)){negate=true;continue}
       (negate?excluded:positive).add(token);
       negate=false;
     }
@@ -94,6 +111,7 @@
       const doc=features(searchable(r)), why=[];
       if(excluded.some(w=>match(w,doc)))continue;
       const weights=positive.map(w=>match(w,doc));
+      if(positive.some((word,i)=>required(word)&&!weights[i]))continue;
       const matched=weights.filter(Boolean).length;
       // Preserve discriminators. A shared place or colour cannot stand in for
       // the object in a multi-term query, even with a high sentence cosine.
@@ -113,7 +131,7 @@
     return hits.sort((a,b)=>b.score-a.score || Date.parse(b.entry.occurredAt)-Date.parse(a.entry.occurredAt))
   }
   function resolveQuestion(query,previous,day,departure){
-    const prior=/\bantes\s+del\s+viaje\b/i;
+    const prior=/\b(?:antes\s+del\s+viaje|before\s+the\s+trip|antes\s+da\s+viagem)\b/i;
     const before=prior.test(query), cleaned=query.replace(prior,'').trim();
     const text=before&&!terms(cleaned).positive.length?previous:cleaned;
     if(before&&!departure)return {error:'Elige la fecha de salida para buscar antes del viaje.'};
