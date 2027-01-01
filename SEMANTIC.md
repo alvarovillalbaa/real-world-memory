@@ -10,7 +10,7 @@ Puedes usar el cuaderno con Python 3.10 o posterior sin instalar dependencias de
 4. Guarda una nota nueva, por ejemplo «Dejé la sombrilla junto a la tumbona», y prueba «¿Qué llevé para protegerme del sol?». Revisa la anotación original. La recuperación depende del idioma, el modelo y el umbral. Una coincidencia indica parecido, sin garantizar que la respuesta sea correcta.
 5. Para desactivarlo, reinicia sin `--model`. Elige siempre la misma dirección y puerto. Cambiar de puerto con `--port` cambia el origen que el navegador usa para guardar el cuaderno.
 
-Las entradas anteriores sin vector conservan la búsqueda por términos y conceptos. Para añadir un vector a un recuerdo, guárdalo de nuevo mediante **Actualizar**. Si cambias los pesos del modelo, usa una etiqueta nueva para evitar comparar vectores incompatibles. El archivo HTML autónomo no contacta con el servidor local de Python.
+Las entradas anteriores sin vector conservan la búsqueda por términos y conceptos. Desde **Privacidad y datos → Reindexar recuerdos → Iniciar o reanudar** puedes añadir vectores sin crear versiones. Una prueba de disponibilidad usa la frase fija «índice local». Después se procesan todas las versiones, una por una. Cada escritura comprueba que la entrada siga existiendo y conserve el texto original. Si cierras el diálogo o falla el proveedor, reanuda con el mismo botón. El índice conserva proveedor, versión de formato, modelo y dimensiones. Se omiten entradas ya compatibles y se sustituyen vectores de modelos distintos. Los vectores antiguos sin metadatos completos y los de distinta dimensión quedan fuera de la comparación. Si cambias los pesos del modelo, usa una etiqueta nueva para evitar comparar vectores incompatibles. El archivo HTML autónomo no contacta con el servidor local de Python.
 
 ## Flujo y límites
 
@@ -28,3 +28,24 @@ CHROMIUM=/ruta/a/chromium python3 -B tests/semantic_web.py
 ```
 
 La primera prueba solo necesita la biblioteca estándar. La segunda usa Playwright y Chromium para guardar una nota, recuperar por similitud y comprobar la búsqueda por conceptos si falla la inferencia. Ambas usan respuestas simuladas de Ollama y un servidor HTTP local real. La calidad del modelo y su latencia requieren otra evaluación con hardware propio.
+
+## Decisiones de búsqueda
+
+El filtro temporal se aplica antes de resolver qué versiones faltan en la vista normal. Al marcar **Ver anteriores** también aparecen las sustituidas. Para una pregunta de seguimiento tras abrir una ficha, la vista anterior al viaje recorre sus predecesoras.
+
+Cada palabra útil aporta 1 por coincidencia directa, 0,95 por variante plural y 0,72 por concepto. La media da el valor léxico L. Las expresiones «no», «sin», «menos» y «excepto» excluyen la siguiente palabra relevante. El filtro exige cubrir al menos dos tercios de las palabras de una consulta de varios términos. Así se evita que solo el color de un objeto determine una respuesta. Una nota con una negación merece lectura manual. No se interpreta automáticamente su significado.
+
+El coseno D entre vectores compatibles vale cero si es inferior a 0,75. La puntuación es `max(L, 0.65 × D) + 0.2 × min(L, D)`. Si hay empate se prioriza el registro más reciente. Una búsqueda de una sola palabra puede obtener una pista por similitud aunque no comparta términos. El número mostrado como coseno es una medida de similitud y no una probabilidad. El umbral es una decisión provisional hasta medir cada modelo con un conjunto independiente. El servidor ni consulta ni descarga un modelo si no se activa con `--model`.
+
+## Medición sintética
+
+Ejecuta `node tests/benchmark.cjs` en un clon con historial completo. El programa obtiene el buscador de la entrega por su commit `2468cfdcf4fedf617b000da95c58cfc4c0093c0c` y evalúa ambas versiones con [recall-es/v1](tests/queries.es.v1.json). Hay 16 registros, 20 consultas con evidencia y ocho sin respuesta. El conjunto incluye dos adaptadores, versiones históricas, fechas límite, sinónimos, negaciones y distractores. La prueba usa directamente la fecha de corte. El seguimiento conversacional se prueba por separado en `tests/flow.cjs`.
+
+| Búsqueda sin vectores | Recall@5 | MRR | Falsos positivos sin evidencia | p50 | p95 |
+| --- | --- | --- | --- | --- | --- |
+| Entrega | 1,0000 | 0,9167 | 5 de 8 | 0,0678 ms | 0,3490 ms |
+| Revisión | 1,0000 | 1,0000 | 0 de 8 | 0,0222 ms | 0,0651 ms |
+
+Medición del 1 de enero de 2027 en Apple Silicon, macOS 27, Node 26.13.0. Recall@5 promedia la fracción de fichas relevantes entre los primeros cinco resultados. MRR promedia el recíproco del puesto de la primera ficha relevante. Ambas métricas consideran solo las 20 preguntas con respuesta. Para cada pregunta sin respuesta cuenta como falso positivo devolver al menos una ficha. Los percentiles reúnen 50 pasadas de las 28 consultas tras diez de calentamiento. Solo se mide el buscador en memoria. Se excluyen interfaz, almacenamiento e inferencia. Las latencias varían entre ejecuciones.
+
+Es un conjunto pequeño utilizado durante el desarrollo. Los resultados no estiman el rendimiento sobre notas privadas ni idiomas distintos. Los vectores sintéticos de las pruebas sirven para verificar la combinación, el rechazo de modelos incompatibles y la recuperación ante fallos. No se han medido aquí modelos reales.

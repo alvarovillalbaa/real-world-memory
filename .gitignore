@@ -4,3 +4,5 @@ __pycache__/
 dist/
 *.private.json
 .env
+
+.test-deps/

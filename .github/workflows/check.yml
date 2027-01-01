@@ -1,0 +1,31 @@
+name: Cuaderno local
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python3 build.py
+          npm install --prefix .test-deps --ignore-scripts --no-save --no-audit --no-fund --no-package-lock fake-indexeddb@6.2.5 jsdom@20.0.2
+          NODE_PATH="$PWD/.test-deps/node_modules" node --test tests/rank.cjs tests/book.cjs tests/flow.cjs
+          node tests/benchmark.cjs
+          python3 -B -m unittest discover -s tests -p test_semantic.py
+      - run: |
+          python3 -m pip install playwright==1.55.0
+          python3 -m playwright install --with-deps chromium webkit
+          python3 -B tests/browser.py dist/memory.html
+          python3 -B tests/semantic_web.py
+          python3 -B tests/recovery.py
