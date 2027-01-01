@@ -8,15 +8,16 @@
 <button id="info" class="link">Privacidad y datos</button></header>
 <main><div class="heading"><div><p class="eyebrow" id="local">Cuaderno local</p><h1>¿Dónde lo dejé?</h1></div>
 <button id="add" class="primary"><span aria-hidden="true">＋</span> Guardar recuerdo</button></div>
+<div id="drafts"></div>
 <section class="bar"><form id="lookup" role="search"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7"/></svg>
 <input type="search" aria-label="Buscar recuerdos" id="q" placeholder="Busca un objeto, una idea o un lugar…" maxlength="300" autocomplete="off">
 <button class="submit">Buscar</button></form>
-<div class="filters"><label>Hasta <input type="date" id="day"></label><label><input id="history" type="checkbox"> Ver anteriores</label><button class="link" id="clear">Restablecer</button></div></section>
+<div class="filters"><label>Hasta <input type="date" id="day"></label><label>Salida del viaje <input type="date" id="departure"></label><label><input id="history" type="checkbox"> Ver anteriores</label><button class="link" id="clear">Restablecer</button></div></section>
 <div class="row"><strong id="count" aria-live="polite"></strong><button class="link" id="demo">Probar con ejemplos</button></div>
-<div id="feed"></div><p id="notice" role="status"></p>
+<p id="notice" role="status"></p><p id="scope" class="meta"></p><div id="feed"></div>
 <footer><span id="engine">Conceptos locales · ES / EN</span><span>Sin captura continua</span></footer>
 </main>
-<dialog id="modal"><div class="pad"><div class="row"><span id="eyebrow" class="eyebrow">Cuaderno</span><button aria-label="Cerrar" id="close">✕</button></div>
+<dialog id="modal" aria-labelledby="eyebrow"><div class="pad"><div class="row"><span id="eyebrow" class="eyebrow">Cuaderno</span><button aria-label="Cerrar" id="close">✕</button></div>
 <div id="detail"></div></div></dialog>
 <template id="editor"><h2>Guardar recuerdo</h2>
 <form id="compose">
@@ -26,10 +27,13 @@
 <input id="place" maxlength="160" placeholder="Casa · Despacho">
 <label for="tags">Pistas para encontrarlo</label>
 <input id="tags" maxlength="300" placeholder="Alias, color, proyecto…">
-<div id="tools"><label class="secondary" for="file">Adjuntar foto</label><input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden><button type="button" class="secondary" id="glasses" hidden>Foto con gafas</button><button type="button" class="secondary" id="record" hidden>Grabar audio</button></div>
+<div id="tools"><button type="button" class="secondary" id="shoot" hidden>Tomar foto</button><input type="file" id="camera" accept="image/*" capture="environment" hidden>
+<button type="button" class="secondary" id="choose">Adjuntar foto</button><input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden><button type="button" class="secondary" id="glasses" hidden>Foto con gafas</button><button type="button" class="secondary" id="record" hidden>Grabar audio</button></div>
+<p id="draftStatus" class="fine" role="status">Borrador local automático. Solo se añade al cuaderno al guardar.</p>
 <div id="preview"></div><p id="warning" role="alert"></p>
 <button type="submit" class="primary" id="save">Guardar en este dispositivo</button>
+<button type="button" id="discard" class="danger">Descartar borrador</button>
 <p class="fine">La búsqueda usa tu texto y las pistas. Las fotos y los audios se guardan como evidencia. Puedes dictar con el teclado del teléfono.</p>
 </form>
 </template>
-<script src="retrieve.js"></script><script src="app.js"></script></body></html>
+<script src="retrieve.js"></script><script src="book.js"></script><script src="bridge.js"></script><script src="app.js"></script></body></html>
