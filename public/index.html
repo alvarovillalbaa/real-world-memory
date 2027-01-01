@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f4ed">
+<title>Real World Memory · Cuaderno privado</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 42 39" width="38" height="36" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><ellipse cx="14" cy="19" rx="11" ry="15"/><ellipse cx="21" cy="19" rx="11" ry="15"/><ellipse cx="28" cy="19" rx="11" ry="15"/></svg>Real World Memory</div>
+<button id="info" class="link">Privacidad y datos</button></header>
+<main><div class="heading"><div><p class="eyebrow" id="local">Cuaderno local</p><h1>¿Dónde lo dejé?</h1></div>
+<button id="add" class="primary"><span aria-hidden="true">＋</span> Guardar recuerdo</button></div>
+<section class="bar"><form id="lookup" role="search"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7"/></svg>
+<input type="search" aria-label="Buscar recuerdos" id="q" placeholder="Busca un objeto, una idea o un lugar…" maxlength="300" autocomplete="off">
+<button class="submit">Buscar</button></form>
+<div class="filters"><label>Hasta <input type="date" id="day"></label><label><input id="history" type="checkbox"> Ver anteriores</label><button class="link" id="clear">Restablecer</button></div></section>
+<div class="row"><strong id="count" aria-live="polite"></strong><button class="link" id="demo">Probar con ejemplos</button></div>
+<div id="feed"></div><p id="notice" role="status"></p>
+<footer><span id="engine">Conceptos locales · ES / EN</span><span>Sin captura continua</span></footer>
+</main>
+<dialog id="modal"><div class="pad"><div class="row"><span id="eyebrow" class="eyebrow">Cuaderno</span><button aria-label="Cerrar" id="close">✕</button></div>
+<div id="detail"></div></div></dialog>
+<template id="editor"><h2>Guardar recuerdo</h2>
+<form id="compose">
+<label for="memo">¿Qué quieres recordar?</label>
+<textarea id="memo" required maxlength="2500" rows="4" placeholder="He guardado el pasaporte en el segundo cajón."></textarea>
+<label for="place">Lugar opcional</label>
+<input id="place" maxlength="160" placeholder="Casa · Despacho">
+<label for="tags">Pistas para encontrarlo</label>
+<input id="tags" maxlength="300" placeholder="Alias, color, proyecto…">
+<div id="tools"><label class="secondary" for="file">Adjuntar foto</label><input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden><button type="button" class="secondary" id="glasses" hidden>Foto con gafas</button><button type="button" class="secondary" id="record" hidden>Grabar audio</button></div>
+<div id="preview"></div><p id="warning" role="alert"></p>
+<button type="submit" class="primary" id="save">Guardar en este dispositivo</button>
+<p class="fine">La búsqueda usa tu texto y las pistas. Las fotos y los audios se guardan como evidencia. Puedes dictar con el teclado del teléfono.</p>
+</form>
+</template>
+<script src="retrieve.js"></script><script src="app.js"></script></body></html>
