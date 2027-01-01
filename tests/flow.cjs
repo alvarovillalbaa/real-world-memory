@@ -15,12 +15,12 @@ const wait=async ready=>{
   }
   assert.fail('Timed out waiting for '+ready);
 };
-async function open(factory=new IDBFactory(),hardware=false){
+async function open(factory=new IDBFactory(),hardware=false,demo=false){
   const events=[],errors=[],downloads=[];
   const log=new VirtualConsole();
   log.on('jsdomError',e=>errors.push(e.message));
   const {window:w}=new JSDOM(html,{
-    url:'http://127.0.0.1:8872/',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:log,
+    url:'http://127.0.0.1:8872/'+(demo?'#demo':''),runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:log,
     beforeParse(w){
       w.indexedDB=factory;
       if(!w.crypto)w.crypto={};
@@ -61,7 +61,7 @@ async function open(factory=new IDBFactory(),hardware=false){
     $(selector).value=text;
     $(selector).dispatchEvent(new w.Event('input'));
   };
-  await wait(()=>!$('#add').disabled);
+  await wait(()=>demo?$('.card'):!$('#add').disabled);
   const close=()=>{w.close();assert.deepEqual(errors,[])};
   return {w,$,click,button,fill,close,events,downloads};
 }
@@ -173,4 +173,17 @@ test('do not encode queries until reindexing has created compatible entries',asy
   await wait(()=>next.$('.card')?.textContent.includes('Frase similar'));
   assert.equal(next.events.length,n+1);
   next.close();
+});
+
+test('the direct demo works without opening storage or requesting any model',async()=>{
+  let reads=0;
+  const demo=await open({open(){reads++;throw Error('Storage disabled')}},true,true);
+  assert.equal(demo.$('#add').disabled,true);
+  assert.match(demo.$('.card').textContent,/mochila/);
+  demo.click('.card');demo.click('#close');
+  demo.fill('#q','Where was it before the trip?');demo.click('#lookup button');
+  assert.match(demo.$('.card').textContent,/robot/);
+  assert.equal(reads,0);
+  assert.deepEqual(demo.events,[]);
+  demo.close();
 });

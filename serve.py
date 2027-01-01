@@ -18,6 +18,7 @@ ASSETS = {
     "/bridge.js": "text/javascript",
     "/book.js": "text/javascript",
     "/app.js": "text/javascript",
+    "/examples.js": "text/javascript",
     "/retrieve.js": "text/javascript",
     "/sw.js": "text/javascript",
 }

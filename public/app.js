@@ -1,14 +1,11 @@
 'use strict';
 const $=id=>document.getElementById(id), modal=$('modal'), section=$('detail');
 const stamp = t=>new Date(t).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'});
-const sample=[
- {id:'e1',occurredAt:'2026-03-07T10:00:00Z',text:'El pasaporte está dentro de la mochila roja.',tags:'Sri Lanka',place:'Casa'},
- {id:'e2',occurredAt:'2026-03-15T10:00:00Z',text:'He movido el pasaporte al segundo cajón del escritorio.',place:'Casa',replaces:'e1'},
- {id:'e3',occurredAt:'2026-03-19T13:00:00Z',text:'La cafetería con los azulejos azules se llama O Sol. Quiero volver.',place:'Lisboa',tags:'desayuno'},
- {id:'e4',occurredAt:'2027-01-19T13:00:00Z',text:'El adaptador USB blanco del ordenador está en la caja junto al robot.',place:'Taller'},
- {id:'e5',occurredAt:'2027-01-22T13:00:00Z',text:'Dejé el adaptador USB blanco del ordenador en el bolsillo de la mochila.',place:'Colombo',replaces:'e4'},
- {id:'e6',occurredAt:'2027-01-20T12:00:00Z',text:'El adaptador de enchufe negro se quedó en el cajón.',place:'Casa'}
-].map(e=>({...e,source:'Ejemplo ficticio'}));
+const sample=window.MemoryExamples;
+const isolatedDemo=location.hash==='#demo';
+window.addEventListener('hashchange',()=>{
+  if((location.hash==='#demo')!==isolatedDemo)location.reload();
+});
 const bridge=window.WearablesBridge.create('memory');
 let db,rows=[],drafts=[],generation=0,example=false,version=0,editorId=0,cancelEditor;
 let modelName='',previous='',selected='';
@@ -32,6 +29,11 @@ async function refresh(){
   ({rows,drafts,generation}=await db.view());
 }
 function switchDemo(){
+  if(isolatedDemo){
+    location.hash='';
+    location.reload();
+    return;
+  }
   example=!example;
   $('departure').value=example?'2027-01-22':'';
   $('clear').click();
@@ -86,7 +88,7 @@ async function render(){
   if(q&&q!==subject){selected='';previous=q}
   $('add').disabled=example||!db;
   $('local').textContent=example?'Demostración · Datos ficticios':'Cuaderno local';
-  $('demo').textContent=example?'Volver a mis recuerdos':'Probar con ejemplos';
+  $('demo').textContent=isolatedDemo?'Abrir mi cuaderno local':example?'Volver a mis recuerdos':'Probar con ejemplos';
   resumeList();
   $('feed').replaceChildren();$('scope').textContent='';
   if(question.error){$('count').textContent='Falta contexto';$('scope').textContent=question.error;return}
@@ -423,7 +425,13 @@ $('day').onchange=$('history').onchange=$('departure').onchange=render;
 $('lookup').onsubmit=e=>{e.preventDefault();info('');render()};
 $('q').oninput=()=>{if(!$('q').value)render()};
 $('add').disabled=true;
-Promise.all([Promise.resolve().then(()=>MemoryBook.open(indexedDB)),detectEngine()]).then(async([book])=>{
+if(isolatedDemo){
+  // A shareable demo URL must never open the user's database or model.
+  example=true;
+  $('departure').value='2027-01-22';
+  $('q').value='¿Dónde dejé el adaptador?';
+  render();
+}else Promise.all([Promise.resolve().then(()=>MemoryBook.open(indexedDB)),detectEngine()]).then(async([book])=>{
   db=book;await refresh();render();
 }).catch(e=>{db=null;render();info(e.name==='Error'?e.message:'No hay almacenamiento persistente. Abre la app desde localhost en un perfil normal.')});
 if(!document.documentElement.dataset.standalone&&'serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});

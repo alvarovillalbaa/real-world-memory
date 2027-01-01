@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 372" font-family="system-ui, sans-serif" fill="#172c24" role="img" aria-labelledby="heading">
+<title id="heading">Two dated observations of the white USB adapter in the synthetic demo</title>
+<rect width="800" height="372" fill="#f6f5ee" rx="18"/>
+<text x="28" y="41" font-size="24" font-weight="bold">Real World Memory</text>
+<text x="773" y="39" text-anchor="end" font-size="15" fill="#205541">SYNTHETIC EXAMPLE</text>
+<g transform="translate(24 65)">
+  <rect width="752" height="128" rx="14" fill="#fffefa" stroke="#cfd3c8"/>
+  <text x="20" y="33" fill="#205541" font-size="16" font-weight="bold">Latest saved note  ·  2027-01-22  ·  Colombo</text>
+  <text x="20" y="71" font-family="Georgia, serif" font-size="23">Dejé el adaptador USB blanco del ordenador en el bolsillo</text>
+  <text x="20" y="101" font-family="Georgia, serif" font-size="23">de la mochila.</text>
+</g>
+<g transform="translate(24 207)">
+  <rect width="752" height="128" rx="14" fill="#fffefa" stroke="#cfd3c8"/>
+  <text x="20" y="33" fill="#205541" font-size="16" font-weight="bold">Before departure  ·  2027-01-19  ·  Taller</text>
+  <text x="20" y="71" font-family="Georgia, serif" font-size="23">El adaptador USB blanco del ordenador está en la caja</text>
+  <text x="20" y="101" font-family="Georgia, serif" font-size="23">junto al robot.</text>
+</g>
+</svg>
