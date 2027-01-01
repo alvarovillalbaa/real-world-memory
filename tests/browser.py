@@ -22,11 +22,12 @@ window.testRequests = [];
 window.webkit = {messageHandlers: {wearables: {
   postMessage(body) {
     window.testRequests.push(body.action);
+    if (body.action === "photo") window.photoRequest = body;
     if (body.action !== "embed") return;
     // Controlled fixture vectors, not a model-quality evaluation.
     const vector = /pasaporte|itinerario/i.test(body.text) ? [1,0] : [0,1];
     window.dispatchEvent(new CustomEvent("wearables:embedding", {
-      detail:{request:body.request, model:"fixture", vector}
+      detail:{...body, provider:"fixture", model:"fixture", dimensions:vector.length, vector}
     }));
   }
 }}};
@@ -35,7 +36,7 @@ window.givePhoto = (valid=true) => {
   c.width=1600; c.height=120;
   const asset=valid ? c.toDataURL("image/jpeg") : "data:text/html;base64,NA==";
   window.dispatchEvent(new CustomEvent("wearables:capture", {
-    detail:{source:"glasses",kind:"photo",id:crypto.randomUUID(),
+    detail:{...window.photoRequest,source:"glasses",kind:"photo",id:crypto.randomUUID(),
             occurredAt:"2026-03-26T14:00:00Z",asset}
   }));
 }
@@ -151,11 +152,17 @@ def test_notebook(browser, url, native):
         expect(sel("#preview img")).to_have_count(0)
         page.click("#glasses")
         expect(sel("#save")).to_be_disabled()
+        page.evaluate("""() => {
+          window.dispatchEvent(new CustomEvent('wearables:error', {detail:{...photoRequest,request:'old'}}));
+          window.dispatchEvent(new CustomEvent('wearables:capture', {detail:{kind:'note',text:'toxic'}}));
+        }""")
+        expect(sel("#save")).to_be_disabled()
+        assert sel("#memo").input_value().startswith("Pasaporte")
         page.evaluate("givePhoto(false)")
         expect(sel("#warning")).not_to_be_empty()
         expect(sel("#save")).to_be_enabled()
         page.click("#glasses")
-        page.evaluate("window.dispatchEvent(new CustomEvent('wearables:error'))")
+        page.evaluate("window.dispatchEvent(new CustomEvent('wearables:error', {detail:photoRequest}))")
         expect(sel("#save")).to_be_enabled()
         page.click("#glasses")
         assert page.evaluate("testRequests.filter(x=>x==='photo').length") == 3

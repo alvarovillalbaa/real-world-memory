@@ -41,3 +41,14 @@ audio{max-width:100%}#tools,.actions{margin-top:14px}.fine,.meta{font-size:14px;
 #warning:empty,#preview:empty,[hidden]{display:none!important}.danger{font-size:14px}.actions{gap:15px}
 button:disabled{opacity:.6;cursor:default}
 @media(max-width:650px){body{width:91vw}header{padding:16px 0}.brand{gap:6px;font-size:18px}.brand svg{width:29px}header .link,.filters,.link{font-size:13px}#feed{grid-template-columns:1fr}#lookup{padding:7px 8px 7px 11px;gap:7px}#lookup input{font-size:16px}.heading{margin-bottom:18px;gap:17px}.submit{padding:10px 13px}.filters{gap:10px}.filters input{padding:4px 2px}.bar{margin-bottom:20px}.card{padding:19px}.card p{font-size:21px}.row{gap:5px}.actions{gap:13px}}
+button,.filters label{min-height:44px}
+.filters label{display:inline-flex;align-items:center;gap:6px;max-width:100%}
+.filters input[type=date]{min-height:44px;font-size:16px}
+#close{height:44px;width:44px}
+#drafts:not(:empty){border-left:4px solid var(--green);padding:10px 15px;margin-bottom:20px;background:#e8ecdf}
+#drafts h2{font-size:23px;margin-bottom:5px}
+#drafts button{display:block;text-align:left}
+#scope,.card small,#drafts button,footer{max-width:100%;overflow-wrap:anywhere}
+#scope:empty,#notice:empty{display:none}
+#record:not([hidden]):enabled{border:1px solid var(--green)}
+#detail button{max-width:100%}

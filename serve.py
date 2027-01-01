@@ -15,7 +15,10 @@ ROOT = Path(__file__).resolve().parent / "public"
 ASSETS = {
     "/index.html": "text/html",
     "/style.css": "text/css",
+    "/bridge.js": "text/javascript",
+    "/book.js": "text/javascript",
     "/app.js": "text/javascript",
+    "/examples.js": "text/javascript",
     "/retrieve.js": "text/javascript",
     "/sw.js": "text/javascript",
 }
