@@ -1,78 +1,82 @@
 # Real World Memory
 
-Cuaderno personal para recuperar lo que viste, dónde dejaste un objeto y qué cambió desde entonces. Cada resultado abre la anotación original, su fecha y los adjuntos disponibles.
+[Guía en español](README.es.md) · [Local model setup in Spanish](SEMANTIC.md) · [Evaluation](EVALUATION.md) · [Contributing](CONTRIBUTING.md)
 
-## Empezar
+Where did I leave the adapter? And where was it before the trip? Real World Memory opens the original dated observation behind each answer. You can compare versions, inspect photos and listen to your own recordings. Your notebook stays in the current browser profile.
 
-| Modalidad | Cómo abrirla | Qué ofrece |
+## Try it in one command
+
+From the repository root, use Python 3.11 or later. No package install, account, API key, model or glasses are required.
+
+```sh
+python3 -B serve.py
+```
+
+Open the [interactive synthetic demo](http://127.0.0.1:8765/#demo). The interface is in Spanish. The demo skips both the user's database and embedding providers.
+
+1. Open the **adaptador USB blanco** result. The January 22 note places it in a backpack in Colombo. Close the detail with **Cerrar**.
+2. Enter **Where was it before the trip?** and press **Buscar**. The departure date is January 22. The January 19 note puts the same adapter in a workshop box next to the robot.
+3. Press **Restablecer** and try **adaptador negro**. That is a different object.
+
+![Generated evidence trace comparing the white USB adapter in the backpack on January 22 and in a box on January 19](examples/adapter.svg)
+
+The diagram comes from the same [fictional records](public/examples.js) and ranking code as the app. Reproduce the two observations with `node examples/adapter.cjs`. Run `node examples/adapter.cjs --svg` to print the diagram.
+
+Open [the local notebook](http://127.0.0.1:8765/) when you want to save records. Stop the server with Ctrl+C. Keep the same host, port and browser profile between sessions. If the port is occupied, stop the other process you own or explicitly choose another port with `--port`. A different origin starts a separate notebook.
+
+## Five ways to use it
+
+| Task | What to do | What to check |
 | --- | --- | --- |
-| Navegador | Ejecuta `python3 serve.py` con Python 3.10+ y abre [el cuaderno local](http://127.0.0.1:8765/). | Guarda la interfaz para usarla después sin red. La búsqueda por términos y grupos de conceptos en español e inglés funciona sin instalar modelos. |
-| HTML autónomo | Ejecuta `python3 build.py` y abre `dist/memory.html`. | Un único archivo sin servidor. Los permisos del micrófono y el almacenamiento de archivos locales dependen del navegador. |
-| Aplicación nativa | Carga ese HTML en el contenedor de Wearables Kit con almacenamiento persistente. | La vista usa el puente del dispositivo para solicitar una foto o vectores de frases. La cámara requiere gafas compatibles y autorización. |
+| Tell two objects apart | Add colour, size and an identifier such as B-18 in **Pistas**. Search for **USB B-18**. | The identifier must match. Read the original description before acting. |
+| Trace an object through a move | Choose **Actualizar** on its existing card. Set **Hasta** to a date before the move. | The earlier version reappears. **Ver anteriores** reveals the full history. |
+| Resume an interrupted observation | Add a photo with **Adjuntar foto** or a voice clip with **Grabar audio**. Wait for **Borrador guardado**, then reopen the page. | **Retomar** reopens the draft. Only **Guardar en este dispositivo** adds it to search. |
+| Check a contradiction | Open a note containing “no está en la puerta” and compare **Ver versión anterior**. | A warning points out the negation. The last record cannot confirm a current location. |
+| Move to another profile | Use **Privacidad y datos → Exportar cuaderno**. In the new profile choose **Restaurar copia**, review and confirm. | Check dates and attachments. A second identical import adds zero records. Backups exclude drafts and vectors. |
 
-### Dos adaptadores y un viaje
+## Storage and privacy
 
-Pulsa **Probar con ejemplos** y pregunta «¿Dónde dejé el adaptador?». Elige la ficha del adaptador USB blanco y cierra el detalle. Escribe «¿Dónde estaba antes del viaje?» y pulsa **Buscar**. La demo usa el 22 de enero de 2027 como salida. La caja junto al robot es el registro anterior del adaptador blanco. El negro pertenece a otra serie. En tu cuaderno selecciona tu propia fecha de salida, que solo se usa para la consulta. Sin ficha seleccionada se busca de nuevo el tema anterior. **Restablecer** borra el tema y la selección.
+IndexedDB holds notes, reduced JPEG images, audio, draft revisions and optional vectors. Browser or WebKit eviction, private browsing and deleting an app can destroy the only copy. Back up before switching profiles. Keep external files private. The app supplies no encryption or cloud sync. Clearing a notebook leaves downloaded files and other origins untouched.
 
-**Hasta** incluye el día entero. **Antes del viaje** excluye el día de salida. Los dos filtros usan la zona local y prevalece el límite anterior. Si cambias de zona, revisa los registros cercanos a medianoche. Para seguir el mismo objeto utiliza **Actualizar** en su ficha. Dos notas independientes no se fusionan, aunque mencionen lo mismo.
+- **Exportar** on a single card creates `memory/v1`. A notebook backup uses `memory/backup-v1`. Imports accept up to 64 MiB and 10,000 versions, reject conflicting IDs and commit atomically. Exporting a record does not grant training consent.
+- A draft survives only after its write completes. Hidden pages interrupt microphone capture. Photos and audio require review. The app performs no face recognition, transcription or continuous recording.
+- Text search uses Spanish, English and Portuguese vocabulary with limited coverage. The optional local embedding path sends only the query or the note text, place and tags to the selected local provider. The default browser server runs without a model.
 
-Prueba también «documentación». La versión de marzo del pasaporte indica el segundo cajón. Elige el **14 de marzo de 2026** en **Hasta** para recuperar la ubicación anterior en la mochila roja. Los ejemplos son ficticios y no se mezclan con tus datos.
+## Architecture
 
-## Capturar y comprobar
-
-1. Pulsa **Guardar recuerdo**. Escribe una descripción y, si quieres, añade un lugar, pistas, una foto o hasta 60 segundos de voz. El texto y los adjuntos revisables se guardan automáticamente como borrador local. Espera al aviso **Borrador guardado** antes de cerrar. Solo **Guardar en este dispositivo** incorpora la entrada a las búsquedas. Al ocultar la página o cerrar el editor se corta el micrófono y se descarta la grabación en curso.
-2. Si te interrumpen, vuelve a **Retomar**. Para eliminar una captura sin guardarla, usa **Descartar borrador**. Si falta espacio, conserva la pestaña abierta y copia el texto antes de liberar espacio. Una escritura que el navegador no llegó a confirmar puede perderse.
-3. En una pantalla táctil, **Tomar foto** solicita la cámara del teléfono. **Adjuntar foto** importa un archivo de hasta 12 MiB. HEIC y HEIF requieren que el navegador los decodifique. El cuaderno convierte las imágenes a JPEG de hasta 1.440 píxeles de lado mayor. Conserva los originales si necesitas resolución completa.
-4. Busca por descripción, lugar o pistas. Las fotos y los audios sirven como evidencia. La aplicación no los transcribe ni los identifica automáticamente.
-5. Abre una ficha para comprobar su fuente. **Actualizar** crea otra versión con sus propios adjuntos. **Ver anteriores** permite consultar el historial. **Hasta** usa el final del día en la zona horaria del dispositivo. La última anotación puede haber quedado desactualizada.
-
-El buscador explica las coincidencias por texto, concepto o similitud de frases. Una negación en la nota se señala para revisión. El buscador básico usa un vocabulario limitado. Si instalas un modelo de embeddings local, `python3 serve.py --model embeddinggemma` permite encontrar frases relacionadas incluso sin términos comunes. La inferencia añade latencia y solo compara vectores del mismo modelo. Si falla, sigue disponible la búsqueda por conceptos. Consulta la [configuración de Ollama](SEMANTIC.md) antes de activarlo.
-
-## Privacidad y portabilidad
-
-IndexedDB conserva las notas, imágenes reducidas, audio y vectores en el perfil y origen actuales. El cuaderno carece de sincronización, cifrado propio y copia de respaldo automática. Mantén el mismo perfil, dirección y puerto. El modo privado o borrar datos del navegador puede eliminar tus recuerdos.
-
-- **Exportar** en la ficha descarga JSON `memory/v1` con sus adjuntos, sin vectores. Es el formato individual para una revisión voluntaria con Robotics Teacher. Guardar o exportar un recuerdo nunca autoriza su uso para entrenamiento.
-- **Privacidad y datos → Exportar cuaderno** descarga `memory/backup-v1` con todas las versiones, sin vectores ni borradores. La copia está en claro. Procura guardarla en un lugar privado y prueba la restauración antes de borrar nada. Si supera 64 MiB, exporta fichas individuales, de la más antigua a la más reciente.
-- En otro perfil usa **Restaurar copia**, revisa el resumen y confirma **Importar versiones**. Se validan formato, campos, límites, referencias, codificación de adjuntos y coherencia del historial. Una ficha sin su antecesora se señala como independiente. Las versiones idénticas se omiten. Una colisión de identificadores con contenidos distintos, una bifurcación, un ciclo o un fallo de cuota cancela la importación completa. El límite es de 10.000 versiones y 64 MiB por archivo. El formato carece de firma y una copia externa podría haber sido manipulada. Importa solo archivos propios. La codificación correcta no garantiza que un códec pueda reproducirlos.
-- **Borrar** elimina esa versión con su audio, imagen, índice y los borradores asociados. La anterior puede volver a estar vigente. **Borrar todo el cuaderno** borra también los borradores pendientes. La operación afecta al almacenamiento lógico de ese origen. Recarga las demás pestañas abiertas para retirar las vistas antiguas. Las copias externas permanecen.
-- El almacenamiento de WebKit depende del contenedor, del perfil y de su política de espacio. No se comparte automáticamente entre Safari, el archivo local y la app para iPhone. El modo privado, la desinstalación o una purga de datos pueden destruir la única copia. No hay sincronización ni cifrado propio.
-
-## Estructura y compatibilidad
-
-`public/book.js` conserva la base `real-world-memory-v1` y migra a la versión 2 al abrirla. Se mantienen los eventos existentes, con sus adjuntos y vectores. Se añaden almacenes separados de borradores y control de borrado. Cierra las pestañas de la versión antigua antes de migrar. Para volver al código anterior necesitarás otro origen o perfil, ya que el esquema antiguo no puede abrir una base actualizada. Antes de regresar a una versión anterior exporta y comprueba la copia con la versión actual.
-
-`public/bridge.js` es una copia del adaptador v1 de Wearables Kit con [licencia MIT](LICENSE.wearables-kit). Al actualizarlo contrasta su huella con `web/bridge.js` del kit. La app solo acepta respuestas a una petición activa del mismo origen, aplicación y borrador. Una foto recibida permanece en revisión hasta que la guardas. El simulador solo se utiliza en pruebas. La disponibilidad física de cámara, micrófono y vectores depende del equipo y de los permisos.
-
-## Comprobaciones
-
-Desde la raíz, con Python 3.11+ y Node 24 o posterior. El HTML y las pruebas básicas de búsqueda y servidor funcionan sin dependencias externas.
-
-```sh
-python3 build.py
-node tests/rank.cjs
-python3 -B -m unittest discover -s tests -p test_semantic.py
-node tests/benchmark.cjs
+```mermaid
+flowchart LR
+  Input["Text, photo or audio"] --> Draft["Local draft"]
+  Kit["Optional Wearables Kit v1"] -->|matched request| Draft
+  Draft -->|review and save| Store[("IndexedDB per origin")]
+  Store --> Search["Dates, terms and concepts"]
+  Store -->|optional text only| Model["Local Ollama or Apple"]
+  Model -->|compatible vectors| Search
+  Search --> Evidence["Original note and history"]
+  Store -->|explicit export| File["Private JSON"]
+  File -->|review and import| Store
 ```
 
-El [benchmark](SEMANTIC.md#medición-sintética) requiere el historial de Git. Si tu entorno impide abrir puertos, `python3 -B tests/http_memory.py` ejecuta las mismas pruebas con transporte simulado en memoria. No comprueba conexiones TCP.
-
-Para probar IndexedDB y los controles del HTML generado mediante simulación usa dependencias de desarrollo aisladas.
+The Python server binds to loopback and serves an allowlist of shell assets. The service worker caches the shell. Let the first online load complete before testing offline. The optional Ollama route uses a fixed local endpoint. The standalone build and native container have no Python model endpoint.
 
 ```sh
-npm install --prefix .test-deps --ignore-scripts --no-save --no-audit --no-fund --no-package-lock fake-indexeddb@6.2.5 jsdom@20.0.2
-NODE_PATH="$PWD/.test-deps/node_modules" node --test tests/book.cjs tests/flow.cjs
+python3 -B build.py
 ```
 
-Para los recorridos de navegador usa perfiles temporales. Si ya tienes Chrome, define `CHROMIUM` con la ruta del ejecutable. La última prueba requiere además WebKit y una carpeta de salida nueva o bien omitir `--out`.
+Open `dist/memory.html` in a modern browser or package the same bytes in a compatible Wearables Kit container. File-origin storage and microphone permissions vary. The app needs IndexedDB, Web Crypto and a browser capable of decoding your photo format. Camera and audio support depend on hardware, permissions and the host application.
 
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install playwright==1.55.0
-.venv/bin/python -m playwright install chromium webkit
-.venv/bin/python -B tests/browser.py dist/memory.html
-.venv/bin/python -B tests/semantic_web.py
-.venv/bin/python -B tests/recovery.py --out dist/screens
-```
+## Evidence and limits
 
-Se simulan el micrófono, el puente y el proveedor de embeddings. Las capturas de pantalla de 320, 390 y 1.280 píxeles permiten revisar el diseño por separado. Estas pruebas no miden la calidad de un modelo real ni acreditan la experiencia física con gafas.
+On 40 reserved synthetic questions, text retrieval improved Recall@5 from 0.6207 to 0.7931. Two of 11 questions without evidence still returned a result. The installed Apple sentence models added latency without increasing recall. [Read the methods, per-model results and failures](EVALUATION.md). These measurements concern a local Mac and synthetic data.
+
+For test commands and CI see [CONTRIBUTING.md](CONTRIBUTING.md). For privacy reports see [SECURITY.md](SECURITY.md).
+
+## Roadmap
+
+- **P0.** Test quota exhaustion, delayed permissions, deletion, cold restart and restoration with actual WebKit profiles. Verify a separate iPhone container before field use.
+- **P1.** Measure hard paraphrases and object substitutions on a new independently labelled set. Track false positives and storage costs before changing the optional ranking policy.
+- **P2.** Explore portable, incremental backups for larger collections. Require a clean-profile restore test before relying on them.
+
+## Distribution review
+
+The [AGPL-3.0-only text](LICENSE) is a proposal awaiting ownership and distribution review. No public release is represented here. The copied bridge retains its [MIT notice](LICENSE.wearables-kit). See [attribution and review boundaries](NOTICE.md).
