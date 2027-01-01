@@ -98,7 +98,7 @@ def test_notebook(browser, url, native):
     expect(sel("#add")).to_be_enabled()
     width(page)
     if url.startswith("http:"):
-        page.wait_for_function("() => navigator.serviceWorker.getRegistration().then(r=>!!r?.active)")
+        page.wait_for_function("() => navigator.serviceWorker.controller?.state === 'activated'")
         ctx.set_offline(True)
         page.reload()
         expect(sel("#add")).to_be_enabled()

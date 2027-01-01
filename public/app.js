@@ -61,7 +61,7 @@ $('demo').onclick=switchDemo;
 const inferences=new Map();
 let modelName='';
 async function detectEngine(){
-  if(!host&&location.protocol==='http:'&&location.hostname==='127.0.0.1'){
+  if(!document.documentElement.dataset.standalone&&!host&&location.protocol==='http:'&&location.hostname==='127.0.0.1'){
     try{
       const meta=await (await fetch('./engine',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(1800)})).json();
       if(meta.enabled&&typeof meta.model==='string')modelName=meta.model;
@@ -301,4 +301,4 @@ $('lookup').onsubmit=e=>{e.preventDefault();info('');render()};
 $('q').oninput=()=>{if(!$('q').value)render()};
 $('add').disabled=true;
 Promise.all([openDB(),detectEngine()]).then(async()=>{rows=await store('getAll');render()}).catch(()=>{db=null;render();info('No hay almacenamiento persistente. Abre la app desde localhost en un perfil normal.')});
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if(!document.documentElement.dataset.standalone&&'serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
