@@ -187,3 +187,39 @@ test('the direct demo works without opening storage or requesting any model',asy
   assert.deepEqual(demo.events,[]);
   demo.close();
 });
+
+test('another tab cannot export or delete a replaced record using an old view',async()=>{
+  const factory=new IDBFactory(), first=await open(factory);
+  first.click('#add');first.fill('#memo','Primera evidencia');
+  first.click('#save');await wait(()=>first.$('.card'));
+  const other=await first.w.MemoryBook.open(factory);
+  const [record]=(await other.view()).rows;
+  await other.remove(record.id);
+  const next={...record,text:'Segunda evidencia'};
+  const copy=first.w.MemoryBook.card(next);
+  await other.restore(copy,first.w.MemoryBook.plan(copy,[]));
+  const refused=async()=>{
+    await wait(()=>first.downloads.length||/Recarga/.test(first.$('#detail').textContent));
+    assert.deepEqual(first.downloads,[]);
+  };
+  first.click('#info');first.button('Exportar cuaderno');await refused();first.click('#close');
+  first.click('.card');first.button('Exportar');await refused();
+  first.button('Borrar');first.button('Sí, borrar');
+  await wait(()=>!first.$('#modal').open||/Recarga/.test(first.$('#detail').textContent));
+  assert.deepEqual((await other.view()).rows.map(r=>r.text),[next.text]);
+  first.close();other.close();
+});
+test('stale clear cannot wipe a new observation added by another tab',async()=>{
+  const factory=new IDBFactory(), first=await open(factory);
+  first.click('#add');first.fill('#memo','Copia original');first.click('#save');
+  await wait(()=>first.$('.card'));
+  first.click('#info');first.button('Borrar todo el cuaderno');
+  const second=await open(factory);
+  second.click('#add');second.fill('#memo','Anotación posterior');second.click('#save');
+  await wait(()=>second.w.document.querySelectorAll('.card').length===2);
+  first.button('Borrar todo');
+  await wait(()=>!first.$('#modal').open||/Recarga/.test(first.$('#detail').textContent));
+  const db=await first.w.MemoryBook.open(factory);
+  assert.equal((await db.view()).rows.length,2);
+  db.close();first.close();second.close();
+});

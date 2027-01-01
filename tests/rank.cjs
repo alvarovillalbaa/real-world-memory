@@ -87,3 +87,17 @@ test('mixed-language terms, exceptions and follow-ups keep the dated evidence',(
     assert.equal(search(data,scope.text,scope)[0].entry.id,'a');
   }
 });
+test('matching only size and colour is not evidence for a different object',()=>{
+  const profile=embedding({provider:'demo',model:'test:v2',dimensions:2,vector:[1,0]});
+  const data=[{...entries[0],...profile,text:'Bolsa verde pequeña'}];
+  assert.deepEqual(search(data,'cámara verde pequeña',profile),[]);
+  assert.equal(search(data,'mochila verde pequeña',profile).length,1);
+  assert.equal(search(data,'verde pequeña',profile).length,1);
+});
+test('a clock rollback does not leave two current observations in one chain',()=>{
+  const data=[...entries.slice(0,2),
+    {...entries[1],id:'c',replaces:'b',text:'Pasaporte en caja',occurredAt:'2026-03-04T20:00:00Z'}];
+  const asOf=Date.parse('2026-03-04T23:59:59Z');
+  assert.deepEqual(search(data,'pasaporte',{asOf}).map(h=>h.entry.id),['c']);
+  assert.deepEqual(search(data,'pasaporte',{asOf,history:true}).map(h=>[h.entry.id,h.old]),[['c',false],['a',true]]);
+});

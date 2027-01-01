@@ -38,7 +38,8 @@ Open [the local notebook](http://127.0.0.1:8765/) when you want to save records.
 
 IndexedDB holds notes, reduced JPEG images, audio, draft revisions and optional vectors. Browser or WebKit eviction, private browsing and deleting an app can destroy the only copy. Back up before switching profiles. Keep external files private. The app supplies no encryption or cloud sync. Clearing a notebook leaves downloaded files and other origins untouched.
 
-- **Exportar** on a single card creates `memory/v1`. A notebook backup uses `memory/backup-v1`. Imports accept up to 64 MiB and 10,000 versions, reject conflicting IDs and commit atomically. Exporting a record does not grant training consent.
+- **Exportar** on a single card creates `memory/v1`. A notebook backup uses `memory/backup-v1`. Backups support up to 64 MiB and 10,000 versions. A restore rejects conflicting IDs or the same capture from the same source under different record IDs. The whole import commits atomically. Exporting a record does not grant training consent.
+- If another tab changes the evidence while you are reviewing it, reload before exporting or deleting. Save any edits first. Rebuilding the optional vector index does not invalidate your view.
 - A draft survives only after its write completes. Hidden pages interrupt microphone capture. Photos and audio require review. The app performs no face recognition, transcription or continuous recording.
 - Text search uses Spanish, English and Portuguese vocabulary with limited coverage. The optional local embedding path sends only the query or the note text, place and tags to the selected local provider. The default browser server runs without a model.
 

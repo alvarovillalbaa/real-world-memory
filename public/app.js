@@ -134,7 +134,15 @@ function files(box,rec){
   if(rec.photo){const i=el('img');i.alt='Fotografía capturada';i.src=rec.photo;box.append(i)}
   if(rec.audio){const a=el('audio');a.controls=true;a.src=rec.audio;box.append(a)}
 }
-function download(file,data){
+async function download(file,snapshot,id){
+  const local=editorId;
+  let data;
+  try{data=await db.exportCopy(snapshot,id)}
+  catch(e){
+    if(local===editorId&&modal.open)section.append(el('p',e.name==='Error'?e.message:'No se pudo exportar. Recarga el cuaderno.'));
+    return;
+  }
+  if(local!==editorId||!modal.open)return;
   const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
   if(blob.size>MemoryBook.LIMIT){section.append(el('p','Copia demasiado grande. Exporta las fichas por separado.'));return}
   const a=el('a');a.download=file;a.href=URL.createObjectURL(blob);
@@ -142,6 +150,9 @@ function download(file,data){
 }
 function detail(hit){
   const r=hit.entry, entries=example?sample:rows;
+  // The card may have stayed visible while an editor refreshed the draft
+  // list. Bind confirmation to the actual observation shown to the user.
+  const snapshot={rows:rows.map(row=>row.id===r.id?r:row),drafts,generation};
   const newer=entries.find(x=>x.replaces===r.id);
   show(newer?'Histórico · Sustituido':'Última versión registrada',r.place||'Recuerdo');
   section.append(el('p',r.text,'evidence'),el('p',stamp(r.occurredAt)+' · '+r.source,'meta'));
@@ -167,12 +178,12 @@ function detail(hit){
   }));
   if(!example){
     if(!hit.old&&!rows.some(x=>x.replaces===r.id))actions.append(button('Actualizar',()=>edit(r)));
-    actions.append(button('Exportar',()=>download('recuerdo-'+r.id+'.json',MemoryBook.card(r)),'link'),button('Borrar',()=>{
+    actions.append(button('Exportar',()=>download('recuerdo-'+r.id+'.json',snapshot,r.id),'link'),button('Borrar',()=>{
       show('Privacidad','¿Borrar este recuerdo?');
       section.append(el('p','Se borrarán la nota, la foto, el audio y su índice. Las otras versiones permanecerán y la anterior podría volver a estar vigente.'),
         button('Cancelar',()=>detail(hit)),button('Sí, borrar',async()=>{
-          try{await db.remove(r.id);await refresh();selected='';modal.close();render()}
-          catch{section.append(el('p','No se pudo borrar.'))}
+          try{await db.remove(r.id,snapshot);await refresh();selected='';modal.close();render()}
+          catch{section.append(el('p','No se pudo borrar. Recarga el cuaderno antes de volver a intentarlo.'))}
         },'danger'))
     },'danger'));
   }
@@ -364,7 +375,7 @@ function reviewBackup(file){
   file.text().then(raw=>{
     if(!active())return;
     const payload=JSON.parse(raw);
-    const plan=MemoryBook.plan(payload,rows);
+    const plan=MemoryBook.plan(payload,rows),epoch=generation;
     const {additions,duplicates,detached}=plan;
     const media=additions.filter(r=>r.audio||r.photo).length;
     status.textContent=additions.length+' versiones nuevas, '+media+' con adjuntos y '+duplicates+' repetidas que se omitirán.';
@@ -373,7 +384,7 @@ function reviewBackup(file){
     if(!additions.length)return;
     const confirm=button('Importar versiones',async()=>{
       confirm.disabled=true;
-      try{await db.restore(payload,plan)}
+      try{await db.restore(payload,plan,epoch)}
       catch{status.textContent='No se importó nada. Revisa la copia, el espacio y los cambios de otras ventanas.';return}
       if(active())modal.close();await refresh();$('clear').click();info('Copia importada sin sobrescribir recuerdos.');
     },'primary');
@@ -405,7 +416,8 @@ $('info').onclick=()=>{
     el('p','La copia incluye las versiones guardadas y sus adjuntos en claro. Excluye borradores y vectores. Conserva los archivos fuera del navegador y protégelos.'));
   if(!db||example)return;
   const actions=el('div',undefined,'actions');
-  if(rows.length)actions.append(button('Exportar cuaderno',()=>download('cuaderno.json',MemoryBook.backup(rows))));
+  const snapshot={rows,drafts,generation};
+  if(rows.length)actions.append(button('Exportar cuaderno',()=>download('cuaderno.json',snapshot)));
   const picker=el('input');picker.type='file';picker.accept='.json,application/json';picker.hidden=true;picker.id='restore';
   picker.onchange=()=>{if(picker.files[0])reviewBackup(picker.files[0])};
   actions.append(button('Restaurar copia',()=>picker.click()),picker);
@@ -414,8 +426,8 @@ $('info').onclick=()=>{
   if(rows.length||drafts.length)section.append(button('Borrar todo el cuaderno',()=>{
     show('Acción irreversible','¿Eliminar todos los datos?');
     section.append(el('p','Se borrarán todas las versiones, borradores, vectores, imágenes y audios de este origen. Las copias externas seguirán existiendo.'),button('Cancelar',()=>modal.close()),button('Borrar todo',async()=>{
-      try{await db.clear();await refresh();modal.close();$('departure').value='';$('clear').click()}
-      catch{section.append(el('p','No se pudo completar el borrado. Vuelve a intentarlo.'))}
+      try{await db.clear(snapshot);await refresh();modal.close();$('departure').value='';$('clear').click()}
+      catch{section.append(el('p','No se pudo completar el borrado. Recarga el cuaderno antes de volver a intentarlo.'))}
     },'danger'))
   },'danger'))
 };

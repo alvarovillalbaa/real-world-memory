@@ -1,4 +1,4 @@
-const nameSpace='memory-shell-', here=nameSpace+'6';
+const nameSpace='memory-shell-', here=nameSpace+'7';
 self.addEventListener('install',e=>e.waitUntil(caches.open(here).then(c=>c.addAll(['./','./index.html','./style.css','./examples.js','./retrieve.js','./book.js','./bridge.js','./app.js']))));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const keys = await caches.keys();

@@ -3,11 +3,14 @@
 (function(root){
   'use strict';
   const recall=typeof module==='undefined'?root.Recall:require('./retrieve.js');
-  const LIMIT=64*1024*1024;
+  const LIMIT=64*1024*1024,MAX_RECORDS=10000;
   const fields=['id','occurredAt','text','source','place','tags','photo','audio','capturedAt','replaces','captureId','captureSource'];
   const portable=r=>Object.fromEntries(fields.filter(k=>r[k]!=null).map(k=>[k,r[k]]));
   const card=r=>({schema:'memory/v1',record:portable(r)});
-  const backup=rows=>({schema:'memory/backup-v1',records:rows.map(portable)});
+  function backup(rows){
+    valid(rows.length<=MAX_RECORDS,'Más de 10.000 versiones. Exporta las fichas por separado.');
+    return {schema:'memory/backup-v1',records:rows.map(portable)};
+  }
   const valid=(condition,message='El archivo contiene un registro no válido.')=>{
     if(!condition)throw Error(message);
   };
@@ -37,11 +40,13 @@
     }
     return portable(r);
   }
+  const captureKey=r=>JSON.stringify([r.captureSource??null,r.captureId]);
   function plan(payload,current){
     const single=payload?.schema==='memory/v1';
     const imported=single?[payload.record]:payload?.schema==='memory/backup-v1'?payload.records:null;
-    valid(Array.isArray(imported)&&imported.length>0&&imported.length<=10000,'Formato o tamaño de copia no admitido.');
+    valid(Array.isArray(imported)&&imported.length>0&&imported.length<=MAX_RECORDS,'Formato o tamaño de copia no admitido.');
     const known=new Map(current.map(r=>[r.id,r]));
+    const captures=new Set(current.filter(r=>r.captureId).map(captureKey));
     const additions=[];
     let detached=0;
     for(const raw of imported){
@@ -50,6 +55,11 @@
       if(known.has(r.id)){
         valid(JSON.stringify(portable(known.get(r.id)))===JSON.stringify(r),'El mismo identificador contiene datos distintos.');
       }else{
+        if(r.captureId){
+          const key=captureKey(r);
+          valid(!captures.has(key),'La misma foto de origen figura en dos registros.');
+          captures.add(key);
+        }
         additions.push(r);known.set(r.id,r);
       }
     }
@@ -145,33 +155,53 @@
       check(data,draft,rev);
       if(record.replaces)valid(data.events.some(r=>r.id===record.replaces)&&!data.events.some(r=>r.replaces===record.replaces),
         'La versión anterior ha cambiado. Revisa el historial antes de guardar.');
-      if(record.captureId)valid(!data.events.some(r=>r.captureId===record.captureId&&r.captureSource===record.captureSource),
+      if(record.captureId)valid(!data.events.some(r=>r.captureId&&captureKey(r)===captureKey(record)),
         'Esa foto ya está guardada. Quita la foto o vuelve a capturar.');
       stores.events.add(record);
       stores.drafts.delete(draft.id);
     });
-    const remove=id=>atomic({events:true,drafts:true},({events,drafts},stores)=>{
+    // getAll() returns the same primary-key order for both snapshots. Compare
+    // portable evidence rather than vectors, which can be rebuilt in parallel.
+    const stale='El cuaderno ha cambiado. Recarga antes de continuar.';
+    function checkView({events,drafts,meta},expected){
+      valid((meta??0)===expected.generation&&events.length===expected.rows.length&&
+        events.every((row,i)=>fields.every(k=>(row[k]??null)===(expected.rows[i][k]??null))),stale);
+      if(drafts)valid(drafts.length===expected.drafts.length&&drafts.every((d,i)=>
+        d.id===expected.drafts[i].id&&d.revision===expected.drafts[i].revision),stale);
+    }
+    const exportCopy=(expected,id)=>atomic({events:true,meta:0},data=>{
+      checkView(data,expected);
+      if(!id)return backup(data.events);
+      const row=data.events.find(r=>r.id===id);
+      valid(row,stale);
+      return card(row);
+    },'readonly');
+    const remove=(id,expected)=>atomic({events:true,drafts:true,meta:0},(data,stores)=>{
+      if(expected)checkView(data,expected);
+      const {events,drafts}=data;
       const old=events.find(e=>e.id===id);
       valid(old,'Ese recuerdo ya se ha borrado.');
       for(const row of events)if(row.replaces===id)stores.events.put({...row,replaces:old.replaces});
       for(const draft of drafts)if(draft.replaces===id)stores.drafts.delete(draft.id);
       stores.events.delete(id);
     });
-    const clear=()=>atomic({events:'',drafts:'',meta:0},({meta},stores)=>{
-      stores.events.clear();stores.drafts.clear();stores.meta.put((meta??0)+1,0);
+    const clear=expected=>atomic({events:true,drafts:true,meta:0},(data,stores)=>{
+      if(expected)checkView(data,expected);
+      stores.events.clear();stores.drafts.clear();stores.meta.put((data.meta??0)+1,0);
     });
     const updateIndex=(snapshot,embedding)=>atomic({events:snapshot.id},({events:row},stores)=>{
       valid(row&&row.occurredAt===snapshot.occurredAt&&recall.searchable(row)===recall.searchable(snapshot),
         'El cuaderno ha cambiado. Recarga y reanuda.');
       stores.events.put({...row,...embedding});
     });
-    const restore=(payload,preview)=>atomic({events:true},({events},stores)=>{
+    const restore=(payload,preview,generation)=>atomic({events:true,meta:0},({events,meta},stores)=>{
+      if(generation!==undefined)valid(generation===(meta??0),stale);
       const next=plan(payload,events);
       valid(JSON.stringify(next.additions)===JSON.stringify(preview.additions),
         'El cuaderno ha cambiado. Revisa el archivo otra vez.');
       for(const r of next.additions)stores.events.add(r);
     });
-    return {view,writeDraft,discard,commit,remove,clear,updateIndex,restore,close:()=>db.close()};
+    return {view,writeDraft,discard,commit,remove,clear,updateIndex,restore,exportCopy,close:()=>db.close()};
   }
   const api={open,backup,card,plan,reindex,LIMIT};
   if(typeof module!=='undefined')module.exports=api;

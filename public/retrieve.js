@@ -104,7 +104,14 @@
     const {positive,excluded}=terms(query), qs=query.trim(), until=options.asOf??Infinity;
     if(qs&&!positive.length)return [];
     const valid=records.filter(r=>Date.parse(r.occurredAt)<=until);
-    const old=new Set(valid.flatMap(r=>r.replaces?[r.replaces]:[])), hits=[];
+    // A clock correction can put an intermediate revision after the cutoff.
+    // Follow every replacement link, but never surface the excluded evidence.
+    const parents=new Map(records.map(r=>[r.id,r.replaces]));
+    const old=new Set(), hits=[];
+    for(const r of valid){
+      for(let id=r.replaces;id&&!old.has(id);id=parents.get(id))old.add(id);
+    }
+    const subjects=positive.filter(word=>!required(word));
     for(const r of valid){
       if(!options.history && old.has(r.id))continue;
       if(!qs){hits.push({entry:r,old:old.has(r.id),score:0,why:[],semantic:false});continue}
@@ -112,6 +119,7 @@
       if(excluded.some(w=>match(w,doc)))continue;
       const weights=positive.map(w=>match(w,doc));
       if(positive.some((word,i)=>required(word)&&!weights[i]))continue;
+      if(subjects.length&&subjects.length<positive.length&&!subjects.some(word=>match(word,doc)))continue;
       const matched=weights.filter(Boolean).length;
       // Preserve discriminators. A shared place or colour cannot stand in for
       // the object in a multi-term query, even with a high sentence cosine.

@@ -170,3 +170,38 @@ test('two interruptions across restarts preserve evidence, reset indexes after r
   assert.deepEqual((await recipient.view()).rows,originals);
   db.close();recipient.close();
 });
+test('a restore checks capture identity across both the file and existing records',async()=>{
+  const db=await Book.open(new IDBFactory());
+  const record={...base,...media,captureId:'1',captureSource:'glasses'};
+  const alias={...record,id:'another'};
+  assert.throws(()=>Book.plan(Book.backup([record,alias]),[]),/foto/);
+  const payload=Book.card(alias), preview=Book.plan(payload,[]);
+  await db.commit(draft,0,record);
+  await assert.rejects(db.restore(payload,preview),/foto/);
+  assert.deepEqual((await db.view()).rows,[record]);
+  assert.equal(Book.plan(Book.card(record),[record]).duplicates,1);
+  assert.equal(Book.plan(Book.card({...alias,captureSource:'other'}),[record]).additions.length,1);
+  db.close();
+});
+test('a full backup must not exceed the import record limit',()=>{
+  assert.throws(()=>Book.backup(Array(10001).fill(base)),/10.000/);
+});
+test('a concurrent clear invalidates an import preview even if all rows were new',async()=>{
+  const factory=new IDBFactory(), first=await Book.open(factory), other=await Book.open(factory);
+  const snapshot=await first.view(), payload=Book.card(base), plan=Book.plan(payload,snapshot.rows);
+  await other.clear();
+  await assert.rejects(first.restore(payload,plan,snapshot.generation),/Recarga/);
+  assert.deepEqual((await first.view()).rows,[]);
+  first.close();other.close();
+});
+test('reindexing preserves export validity and a changed draft blocks stale deletion',async()=>{
+  const db=await Book.open(new IDBFactory());
+  await db.commit(draft,0,base);
+  const snapshot=await db.view();
+  await db.updateIndex(base,vector);
+  assert.deepEqual(await db.exportCopy(snapshot),Book.backup([base]));
+  await db.writeDraft({...draft,replaces:base.id},0);
+  await assert.rejects(db.remove(base.id,snapshot),/Recarga/);
+  assert.equal((await db.view()).drafts.length,1);
+  db.close();
+});
